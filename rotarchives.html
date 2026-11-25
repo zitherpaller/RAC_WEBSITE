@@ -40,6 +40,9 @@
     <i class="float f3 pg-star"></i><i class="float f1 pg-ring"></i>
     <div class="wrap"><p class="crumb enter" style="--d:0"><a href="index.html">Home</a><span aria-hidden="true">/</span>ROTArchives</p><h1 class="enter" style="--d:1">ROTArchives</h1><p class="lead enter" style="--d:2">News, stories, and memories from our club.</p></div>
   </section>
+  <nav class="arc-jump" aria-label="Jump to a section"><div class="wrap">
+    <a href="#latest-dispatches">Latest Dispatches</a><a href="#in-retrospect">In Retrospect</a><a href="#voices-perspectives">Voices &amp; Perspectives</a><a href="#milestones-memories">Milestones &amp; Memories</a><a href="#then-there">Then, There</a><a href="#jumpshots">Jumpshots</a>
+  </div></nav>
   <section class="section" id="latest-dispatches">
     <div class="wrap">
       <h2 class="reveal">Latest Dispatches</h2>
@@ -210,6 +213,93 @@
   });
   document.addEventListener('click',function(e){ if(!e.target.closest('.dd')) document.querySelectorAll('.dd.open').forEach(function(x){x.classList.remove('open');x.querySelector('.dd-btn').setAttribute('aria-expanded','false');}); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') document.querySelectorAll('.dd.open').forEach(function(x){x.classList.remove('open');x.querySelector('.dd-btn').setAttribute('aria-expanded','false');}); });
+})();
+</script>
+<script>
+/* ROTArchives: keep the page short. Posts show a preview + "See more"; older posts and extra photos fold away.
+   Without JavaScript everything simply shows in full. */
+(function () {
+  var CHEV = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  var uid = 0;
+
+  function makeBtn(label, extra, ghost) {
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'see-more' + (ghost ? ' ghost' : '');
+    b.setAttribute('aria-expanded', 'false');
+    b.innerHTML = '<span class="lbl">' + label + '</span>' + (extra ? ' <small>' + extra + '</small>' : '') + CHEV;
+    return b;
+  }
+  function setLabel(b, text) { b.querySelector('.lbl').textContent = text; }
+
+  /* 1) every post: preview first, the rest behind "See more" */
+  document.querySelectorAll('.post').forEach(function (post) {
+    var body = post.querySelector('.post-body'); if (!body) return;
+    var paras = Array.prototype.filter.call(body.children, function (el) { return el.tagName === 'P' || el.tagName === 'BLOCKQUOTE'; });
+    paras = paras.filter(function (el) { return !el.classList.contains('post-tag'); });
+    if (!paras.length) return;
+    var keep = (paras[0].classList.contains('post-lead') || paras[0].classList.contains('post-callout')) ? 2 : 1;
+    var hiddenEls = paras.slice(keep);
+    var gallery = post.querySelector('.post-gallery');
+    if (gallery) hiddenEls.push(gallery);
+    if (!hiddenEls.length) return;
+
+    var id = 'more-' + (++uid);
+    hiddenEls.forEach(function (el) { el.setAttribute('data-more', ''); el.hidden = true; if (!el.id) el.id = id + '-' + (hiddenEls.indexOf(el)); });
+    var photos = gallery ? gallery.querySelectorAll('.shot').length : 0;
+    var btn = makeBtn('See more', photos ? '· ' + photos + ' photos' : '');
+    btn.setAttribute('aria-controls', hiddenEls.map(function (e) { return e.id; }).join(' '));
+    body.appendChild(btn);
+    post.classList.add('is-collapsible');
+
+    btn.addEventListener('click', function () {
+      var open = !post.classList.contains('open');
+      post.classList.toggle('open', open);
+      hiddenEls.forEach(function (el) { el.hidden = !open; });
+      btn.setAttribute('aria-expanded', open);
+      setLabel(btn, open ? 'See less' : 'See more');
+      var s = btn.querySelector('small'); if (s) s.style.display = open ? 'none' : '';
+      if (!open) { var r = post.getBoundingClientRect(); if (r.top < 90) post.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    });
+  });
+
+  /* 2) Latest Dispatches: show the 3 newest, tuck the rest under one button */
+  var feed = document.querySelector('#latest-dispatches .posts');
+  if (feed) {
+    var all = Array.prototype.slice.call(feed.querySelectorAll(':scope > .post'));
+    var older = all.slice(3);
+    if (older.length) {
+      older.forEach(function (p) { p.setAttribute('data-older', ''); p.hidden = true; });
+      var row = document.createElement('div'); row.className = 'more-row';
+      var b = makeBtn('See older dispatches', '(' + older.length + ')', true);
+      row.appendChild(b); feed.insertAdjacentElement('afterend', row);
+      b.addEventListener('click', function () {
+        var open = b.getAttribute('aria-expanded') !== 'true';
+        older.forEach(function (p) { p.hidden = !open; });
+        b.setAttribute('aria-expanded', open);
+        setLabel(b, open ? 'Show fewer dispatches' : 'See older dispatches');
+        var s = b.querySelector('small'); if (s) s.style.display = open ? 'none' : '';
+        if (!open) feed.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      });
+    }
+  }
+
+  /* 3) Jumpshots: one row until "See all" */
+  var jump = document.querySelector('#jumpshots .jump');
+  if (jump) {
+    var n = jump.querySelectorAll('.shot').length;
+    var jrow = document.createElement('div'); jrow.className = 'jump-more';
+    var jb = makeBtn('See all ' + n + ' photos', '', true);
+    jrow.appendChild(jb); jump.parentNode.insertAdjacentElement('afterend', jrow);
+    jb.addEventListener('click', function () {
+      var open = !jump.classList.contains('open');
+      jump.classList.toggle('open', open);
+      jb.setAttribute('aria-expanded', open);
+      setLabel(jb, open ? 'Show fewer photos' : 'See all ' + n + ' photos');
+    });
+  }
+
+  /* open the right place if someone links straight to a section that has folded content */
+  if (location.hash) { var t = document.querySelector(location.hash); if (t && t.hidden) { t.hidden = false; } }
 })();
 </script>
 </body>
